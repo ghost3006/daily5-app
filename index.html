@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trading</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trading">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#3b1f6b">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root { --bg: #f2f1ed; --card: #fff; --ink: #1c1b19; --ink2: #6a6862; --ink3: #9a978f; --line: #e6e4dc; --brand: #3b1f6b; --brand2: #57309a;
+    --p: #2a78d6; --good: #1d7a3a; --bad: #b3261e; --buy-bg: #e3f4e3; --sell-bg: #fbe5e5; --large: #2a78d6; --mid: #1baf7a; --small: #eb6834;
+    --s1: #2a78d6; --s2: #a3a19a; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0f0e10; --card: #1c1b1e; --ink: #f1efe9; --ink2: #a9a69e; --ink3: #77746e; --line: #2e2c31;
+    --p: #6aa5f0; --good: #62c483; --bad: #f08a80; --buy-bg: #183a22; --sell-bg: #4a1f1c; --s1: #3987e5; --s2: #77746e; } }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, "SF Pro Text", "Inter", sans-serif; -webkit-text-size-adjust: 100%; }
+  body { padding: 0 0 calc(24px + env(safe-area-inset-bottom)); }
+  .top { background: linear-gradient(160deg, var(--brand2), var(--brand)); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 18px 22px; }
+  .bar { display: flex; justify-content: space-between; align-items: center; }
+  .bar h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.16); color: #fff; font-size: 18px; display: grid; place-items: center; cursor: pointer; }
+  .icon-btn.spin span { display: inline-block; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .btns { display: flex; gap: 8px; }
+  .sub { opacity: .82; font-size: 13px; margin-top: 2px; }
+  .hero { margin-top: 18px; }
+  .hero .l { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; font-weight: 700; }
+  .hero .v { font-size: 44px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .hero .rs { font-size: 15px; opacity: .9; font-variant-numeric: tabular-nums; }
+  .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+  .chip { background: rgba(255,255,255,.12); border-radius: 12px; padding: 8px 10px; }
+  .chip .l { font-size: 11px; opacity: .78; font-weight: 600; } .chip .v { font-size: 17px; font-weight: 750; font-variant-numeric: tabular-nums; }
+  .chip .s { font-size: 11px; opacity: .78; font-variant-numeric: tabular-nums; }
+  .pos { color: #8ef0ae; } .neg { color: #ffb1a8; }
+  main { padding: 0 14px; margin-top: -2px; }
+  /* iPad and wider: keep a readable column */
+  .top > * , main, .foot { max-width: 720px; margin-left: auto; margin-right: auto; }
+  @media (min-width: 760px) { main { padding: 0 20px; } .top { padding-left: 24px; padding-right: 24px; } }
+  .card { background: var(--card); border-radius: 16px; padding: 14px 16px; margin-top: 14px; border: 1px solid var(--line); }
+  h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); margin: 0 0 10px; font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; }
+  h2 small { text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .status { font-size: 17px; font-weight: 750; }
+  .note { color: var(--ink2); font-size: 13px; margin: 6px 0 0; }
+  .warn { background: #fdf0cf; color: #6b4a00; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; margin-top: 14px; }
+  @media (prefers-color-scheme: dark) { .warn { background: #3d3112; color: #f5d27a; } }
+  .up { color: var(--good); } .down { color: var(--bad); } .muted { color: var(--ink2); }
+  .order { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .order:first-of-type { border-top: 0; }
+  .tag { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; min-width: 44px; text-align: center; }
+  .tag.buy { background: var(--buy-bg); color: var(--good); } .tag.sell { background: var(--sell-bg); color: var(--bad); }
+  .order .nm, .row .nm { flex: 1; min-width: 0; } .nm b { display: block; font-size: 15.5px; } .nm span { display: block; color: var(--ink2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .order .r { text-align: right; font-variant-numeric: tabular-nums; font-size: 13.5px; } .order .r span { display: block; color: var(--ink2); font-size: 12px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); cursor: pointer; }
+  .hold:first-of-type .row { border-top: 0; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .row .r { text-align: right; font-variant-numeric: tabular-nums; } .row .r b { display: block; font-size: 16px; } .row .r span { font-size: 12.5px; color: var(--ink2); }
+  .det { display: none; grid-template-columns: 1fr 1fr; gap: 6px 14px; padding: 0 0 12px 21px; font-size: 13px; }
+  .hold.open .det { display: grid; }
+  .det div { display: flex; justify-content: space-between; gap: 8px; } .det div span:first-child { color: var(--ink2); } .det div span:last-child { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink2); margin-bottom: 4px; } .legend span { display: inline-flex; align-items: center; gap: 6px; } .legend i { width: 14px; height: 3px; border-radius: 2px; }
+  svg { display: block; width: 100%; height: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+  td { padding: 8px 0; border-top: 1px solid var(--line); } td:not(:first-child) { text-align: right; } tr:first-child td { border-top: 0; }
+  td small { display: block; color: var(--ink2); font-size: 12px; }
+  .foot { color: var(--ink3); font-size: 12px; text-align: center; margin: 18px 20px 0; line-height: 1.55; }
+  button.wide, a.wide { display: block; width: 100%; text-align: center; font: inherit; font-weight: 700; padding: 12px; border-radius: 12px; border: 0; background: var(--p); color: #fff; cursor: pointer; text-decoration: none; margin-top: 12px; }
+  button.ghost { background: transparent; color: var(--p); border: 1px solid var(--line); }
+  button.danger { background: var(--bad); color: #fff; }
+  button.ghost.danger { background: transparent; color: var(--bad); }
+  button[disabled] { opacity: .55; }
+  .frow { border-top: 1px solid var(--line); padding: 10px 0 4px; }
+  .fchk { display: flex; gap: 8px; align-items: center; margin: 0; font-weight: 500; } .fchk input { width: 20px; height: 20px; margin: 0; }
+  .fin { display: grid; grid-template-columns: 0.7fr 1fr 1fr; gap: 0 8px; } .fin label { font-size: 12px; margin-top: 6px; } .fin input { margin-top: 2px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; margin-top: 14px; } .check input { width: 22px; height: 22px; flex: none; margin: 0; }
+  dialog { border: 0; border-radius: 20px; background: var(--card); color: var(--ink); padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); width: 100%; max-width: 520px;
+    margin: auto auto 0; max-height: 92vh; overflow-y: auto; }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  dialog h3 { margin: 0 0 6px; font-size: 20px; } dialog p, dialog li { color: var(--ink2); font-size: 14px; } dialog ol { padding-left: 20px; margin: 6px 0 12px; } dialog li { margin: 4px 0; }
+  label { display: block; font-weight: 650; font-size: 14px; margin: 12px 0 5px; }
+  select { width: 100%; font: inherit; font-size: 16px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  input { width: 100%; font: inherit; font-size: 16px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .msg { font-size: 13.5px; margin-top: 10px; color: var(--ink2); } .msg.err { color: var(--bad); }
+  .empty { color: var(--ink2); padding: 6px 0; }
+  .skeleton { height: 120px; border-radius: 14px; background: linear-gradient(90deg, var(--card), var(--line), var(--card)); background-size: 200% 100%; animation: sh 1.4s infinite; margin-top: 14px; }
+  @keyframes sh { to { background-position: -200% 0; } }
+  .ttl { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .icon-btn[hidden] { display: none; }
+  .icon-btn.back { font-size: 26px; line-height: 1; padding-bottom: 3px; }
+  /* start screen */
+  .pick { display: block; text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin-top: 14px; position: relative; }
+  .pick:active { transform: scale(.985); }
+  .pick .k { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); font-weight: 700; }
+  .pick .t { font-size: 24px; font-weight: 800; margin-top: 2px; }
+  .pick .big { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 6px; line-height: 1.1; }
+  .pick .d { color: var(--ink2); font-size: 13.5px; margin-top: 4px; }
+  .pick .go { position: absolute; right: 18px; top: 18px; font-size: 22px; color: var(--ink3); }
+  .flag { display: inline-block; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #fdf0cf; color: #7a5200; margin-top: 8px; }
+  @media (prefers-color-scheme: dark) { .flag { background: #4a3a10; color: #f5d27a; } }
+  .live { display: inline-flex; align-items: center; gap: 6px; } .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink3); }
+  .live.on i { background: #22a447; box-shadow: 0 0 0 3px rgba(34,164,71,.25); }
+  /* day trade */
+  .ixs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 16px; }
+  .scanbtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 14px; font: inherit; font-weight: 750; font-size: 16px;
+    padding: 12px; border-radius: 14px; border: 0; background: #fff; color: var(--brand); cursor: pointer; }
+  .scanbtn[disabled] { opacity: .75; }
+  .scanmsg { font-size: 13px; opacity: .85; margin-top: 8px; text-align: center; min-height: 1em; }
+  .hscroll { display: flex; gap: 8px; overflow-x: auto; margin: 0 -14px; padding: 2px 14px 4px; scrollbar-width: none; }
+  .hscroll::-webkit-scrollbar { display: none; }
+  .sc { flex: none; font: inherit; font-size: 14px; font-weight: 650; padding: 8px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); white-space: nowrap; }
+  .sc span { color: var(--ink2); font-weight: 500; margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .sc.on { background: var(--brand); border-color: var(--brand); color: #fff; } .sc.on span { color: rgba(255,255,255,.8); }
+  .opts { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; font-size: 14px; color: var(--ink2); }
+  .opts select { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .opts label { display: inline-flex; gap: 6px; align-items: center; margin: 0; font-weight: 500; }
+  .opts input[type=checkbox] { width: 18px; height: 18px; }
+  .stk .row { align-items: flex-start; }
+  .stk .meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .pill { font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; }
+  .pill.u { background: var(--buy-bg); color: var(--good); } .pill.d { background: var(--sell-bg); color: var(--bad); }
+  .stk .det { padding-left: 0; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="bar"><div class="ttl"><button class="icon-btn back" id="back" aria-label="Back to the start screen" hidden>‹</button><h1 id="title">Trading</h1></div>
+    <div class="btns"><button class="icon-btn" id="reload" aria-label="Refresh"><span>↻</span></button><button class="icon-btn" id="gear" aria-label="Settings">⚙︎</button></div></div>
+  <div class="sub" id="sub"></div>
+  <div id="hero"></div>
+</div>
+<main id="main"><div class="skeleton"></div><div class="skeleton"></div></main>
+<p class="foot" id="foot"></p>
+
+<dialog id="dlg">
+  <h3>Settings</h3>
+  <p>The app reads your Daily 5 and Day Trade data from your private GitHub repo with a key you create once.</p>
+  <ol>
+    <li>On github.com go to <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b>.</li>
+    <li>Repository access: <b>Only select repositories → portfolio-lt</b>. Permissions: <b>Contents → Read-only</b>, and for the <b>Get today's list</b> and <b>Restart</b> buttons also <b>Actions → Read and write</b> (nothing else). Pick an expiry, e.g. 1 year.</li>
+    <li>Paste the token below. It stays on this phone only.</li>
+  </ol>
+  <label for="repo">Repository</label><input id="repo" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="owner/repo">
+  <label for="token">Token</label><input id="token" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…">
+  <label for="amt">Your portfolio value (₹, optional)</label><input id="amt" type="number" inputmode="numeric" placeholder="e.g. 500000">
+  <p class="note">Used to show rupee P&amp;L and how much to buy per stock (1/5 each).</p>
+  <h3 style="margin-top:18px;font-size:17px">Day Trade</h3>
+  <label for="dtcap">Capital (₹)</label><input id="dtcap" type="number" inputmode="numeric" min="10000" step="10000">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px">
+    <div><label for="dtn">Stocks per day</label><select id="dtn"><option>5</option><option>6</option><option>7</option></select></div>
+    <div><label for="dtsz">Position size</label><select id="dtsz"><option value="risk">Equal risk</option><option value="money">Equal money</option></select></div>
+    <div><label for="dtrisk">Risk per trade</label><select id="dtrisk"><option value="0.5">0.5%</option><option value="1">1%</option><option value="1.5">1.5%</option><option value="2">2%</option></select></div>
+    <div><label for="dtlev">Max exposure</label><select id="dtlev"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></div>
+  </div>
+  <p class="note">Quantities in the list follow these straight away. The paper journal uses them from the next “Get today's list”.</p>
+  <button class="wide" id="save">Save and load</button><button class="wide ghost" id="close">Cancel</button>
+  <div class="msg" id="dmsg"></div>
+</dialog>
+
+<dialog id="dtdlg">
+  <h3>Restart the paper journal?</h3>
+  <p>The Day Trade paper journal and its totals start again from the day you pick. Earlier days aren't shown any more. Nothing is traded.</p>
+  <label for="dtstart">Start the paper journal from</label><input type="date" id="dtstart">
+  <label class="check"><input type="checkbox" id="dtok"> <span>Yes, start the paper journal again from this day.</span></label>
+  <button class="wide danger" id="dtgo" disabled>Restart</button><button class="wide ghost" id="dtcancel">Cancel</button>
+  <div class="msg" id="dtrmsg"></div>
+</dialog>
+
+<dialog id="fdlg">
+  <h3>What you actually did</h3>
+  <p style="margin:0 0 6px"><b id="fday"></b> · so this day's P&amp;L matches your account</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px">
+    <div><label for="fat">Orders placed at</label><input id="fat" type="time" step="60"></div>
+    <div><label for="fcap">Capital (₹)</label><input id="fcap" inputmode="numeric"></div>
+  </div>
+  <div id="frows"></div>
+  <p class="note">Untick stocks you didn't place. With both prices filled in, the P&amp;L uses your real prices (after 0.10% costs). With only the time, the day is replayed from that time: a stock that already went through its trigger by then counts as not filled. Leave everything as it is to keep the replay.</p>
+  <button class="wide" id="fgo">Save</button><button class="wide ghost" id="fcancel">Cancel</button>
+  <div class="msg" id="fmsg"></div>
+</dialog>
+
+<dialog id="rdlg">
+  <h3>Restart Daily 5?</h3>
+  <p>This clears the model portfolio and its returns and builds a new one from the close of the day you pick. Earlier runs stay in the history.
+  It doesn't place or cancel any orders: sell your actual positions with your broker yourself.</p>
+  <label for="rstart">Build the new portfolio from the close of</label><input type="date" id="rstart">
+  <p class="note">The first buy list appears after that day's close, for the next morning's open. The daily email and your Mac switch to the new portfolio too.</p>
+  <label class="check"><input type="checkbox" id="rok"> <span>Yes, clear the current portfolio and start again.</span></label>
+  <button class="wide danger" id="rgo" disabled>Clear and restart</button><button class="wide ghost" id="rcancel">Cancel</button>
+  <div class="msg" id="rmsg"></div>
+</dialog>
+
+<script>
+const DEFAULT_REPO = "ghost3006/portfolio-lt";
+const $ = id => document.getElementById(id);
+const store = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const isNum = v => typeof v === "number" && isFinite(v);
+const fmt = (v, d = 1) => isNum(v) ? v.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d }) : "—";
+const signed = (v, d = 2) => { if (!isNum(v)) return "—"; const r = +v.toFixed(d); return `${r > 0 ? "+" : r < 0 ? "−" : ""}${fmt(Math.abs(r), d)}%`; };
+const cls = v => isNum(v) ? (v > 0 ? "up" : v < 0 ? "down" : "") : "";
+const hcls = v => isNum(v) ? (v > 0 ? "pos" : v < 0 ? "neg" : "") : "";
+const rupees = (v, sign = true) => isNum(v) ? `${sign ? (v < 0 ? "−" : v > 0 ? "+" : "") : ""}₹${Math.abs(v).toLocaleString("en-IN", { maximumFractionDigits: 0 })}` : "—";
+const day = (d, o = { weekday: "short", day: "numeric", month: "short" }) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", o);
+const ago = iso => { const m = (Date.now() - new Date(iso)) / 60e3; return m < 2 ? "just now" : m < 60 ? `${Math.round(m)} min ago` : m < 36 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+const CAP = { Large: "var(--large)", Mid: "var(--mid)", Small: "var(--small)" };
+// for testing on the Mac: app/?src=../out/daily5.json&dsrc=../out/daytrade.json reads local files instead of GitHub
+const QS = new URLSearchParams(location.search), SRC = QS.get("src"), DSRC = QS.get("dsrc");
+const IST_NOW = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", weekday: "short", hour12: false }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, mins: +p.hour * 60 + +p.minute, wk: !["Sat", "Sun"].includes(p.weekday) }; };
+const marketOpen = () => { const t = IST_NOW(); return t.wk && t.mins >= 9 * 60 + 15 && t.mins < 15 * 60 + 30; };
+
+let D = null, T = null, open = new Set(), view = "home";
+try { D = JSON.parse(store.get("daily5_data") || "null"); } catch (e) {}
+try { T = JSON.parse(store.get("daytrade_data") || "null"); } catch (e) {}
+
+function monthRet(series) {
+  if (!series || !series.length) return null;
+  const ym = series[series.length - 1][0].slice(0, 7), before = series.filter(r => r[0] < ym + "-01");
+  const base = before.length ? before[before.length - 1] : series[0];
+  return { ret: (series[series.length - 1][1] / base[1] - 1) * 100, bench: (series[series.length - 1][2] / base[2] - 1) * 100, partial: !before.length };
+}
+
+function renderDaily() {
+  $("title").textContent = "Daily 5";
+  $("foot").textContent = "Model portfolio: each order fills at the next day's open with 0.25% costs, so your broker's numbers will differ slightly. Updated after every NSE close by the Daily 5 GitHub workflow (the app starts it if GitHub is late). Not investment advice.";
+  if (!D) {
+    $("sub").textContent = "Live portfolio";
+    $("hero").innerHTML = "";
+    $("main").innerHTML = hasKey() || SRC ? `<div class="skeleton"></div>` : `<div class="card"><div class="status">Connect to your data</div>
+      <p class="note">Add a read-only GitHub key once and the app loads your Daily 5 portfolio after every close.</p><button class="wide" onclick="settings()">Set up</button></div>`;
+    return;
+  }
+  const amt = +store.get("daily5_amount") || 0, N = D.slots || 5, slot = amt / N;
+  const m = monthRet(D.series), O = D.orders || { buys: [], sells: [] }, pending = D.status === "pending", waiting = D.status === "waiting";
+  const stale = D.target && D.as_of < D.target, want = expectedDay(), behind = D.as_of < want;
+  $("sub").textContent = `Prices to ${day(D.as_of)} · ${D.published ? "updated " + ago(D.published) : ""}`;
+  const pnl = r => amt && isNum(r) ? rupees(amt - amt / (1 + r / 100)) : "";
+  $("hero").innerHTML = waiting ? `<div class="hero"><div class="l">Starts ${day(D.start)}</div><div class="v">Waiting</div><div class="rs">for the first signal</div></div>` : `
+    <div class="hero"><div class="l">Since ${day(D.start, { day: "numeric", month: "short", year: "numeric" })}</div>
+      <div class="v">${signed(D.ret)}</div>
+      <div class="rs">${amt ? `${pnl(D.ret)} · worth ${rupees(amt, false)} · ` : ""}Nifty 500 ${signed(D.bench_ret)}</div></div>
+    <div class="chips">
+      <div class="chip"><div class="l">Today</div><div class="v ${hcls(D.day_ret)}">${signed(D.day_ret)}</div><div class="s">${amt ? pnl(D.day_ret) : `Nifty 500 ${signed(D.bench_day)}`}</div></div>
+      <div class="chip"><div class="l">This month</div><div class="v ${hcls(m && m.ret)}">${m ? signed(m.ret) : "—"}</div><div class="s">${amt && m ? pnl(m.ret) : m ? `Nifty 500 ${signed(m.bench)}` : ""}</div></div>
+      <div class="chip"><div class="l">Holding</div><div class="v">${D.holdings.length}/${N}</div><div class="s">cash ${fmt(D.cash, 0)}%</div></div>
+    </div>`;
+
+  const orders = O.sells.length + O.buys.length;
+  const statusText = waiting ? "Waiting for the first signal" : pending ? (orders ? `${orders} order${orders > 1 ? "s" : ""} for the next open` : "No trades for the next open")
+    : orders && D.executed ? `Orders done at the open on ${day(D.executed)}` : "No trades for the next open";
+  const orderRows = [...O.sells.map(s => `<div class="order"><span class="tag sell">SELL</span><div class="nm"><b>${esc(s.symbol)}</b><span>${esc(s.name)}</span></div>
+      <div class="r">all<span>${isNum(s.ret) ? signed(s.ret, 1) + " gain" : ""}</span></div></div>`),
+    ...O.buys.map(b => `<div class="order"><span class="tag buy">BUY</span><div class="nm"><b>${esc(b.symbol)}</b><span>${esc(b.name)} · ${esc(b.bucket)}</span></div>
+      <div class="r">${slot ? `≈ ${Math.floor(slot / b.close)} sh` : `₹${fmt(b.close, 2)}`}<span>${slot ? `${rupees(slot, false)} · close ₹${fmt(b.close, 0)}` : "last close"}</span></div></div>`)].join("");
+
+  const H = D.holdings.slice().sort((a, b) => (b.ret ?? 0) - (a.ret ?? 0));
+  $("main").innerHTML = `
+    ${behind ? `<div class="warn">${fetchJob ? esc(fetchJob.msg) : fetchMsg ? esc(fetchMsg) : `No ${day(want)} close here yet: these are prices to ${day(D.as_of)}.`}
+      ${fetchJob || !hasKey() || SRC ? "" : `<button class="wide" onclick="fetchClose()">Get the ${day(want)} close now</button>`}</div>`
+      : stale ? `<div class="warn">No close for ${day(D.target)} yet: these are prices to ${day(D.as_of)}. The workflow keeps retrying after the close.</div>` : ""}
+    <div class="card"><h2>${pending ? "Tomorrow's orders" : "Orders"} <small>signal ${day(D.signal_date || D.as_of)}</small></h2>
+      <div class="status">${statusText}</div>
+      ${orders ? `<div style="margin-top:6px">${orderRows}</div>` : `<p class="note">${waiting ? esc(D.note || "") : `Hold all ${D.holdings.length} stocks.`}</p>`}
+      ${pending && orders ? `<p class="note">Place the sells first, then the buys, in the 9:00–9:08 am pre-open.${slot ? "" : " Add your portfolio value in ⚙︎ to see quantities."}</p>` : ""}
+    </div>
+    <div class="card"><h2>Holdings <small>tap for details</small></h2>
+      ${H.length ? H.map(h => `<div class="hold ${open.has(h.symbol) ? "open" : ""}" data-s="${esc(h.symbol)}">
+        <div class="row"><span class="dot" style="background:${CAP[h.bucket] || "var(--ink3)"}"></span><div class="nm"><b>${esc(h.symbol)}</b><span>${esc(h.name)}</span></div>
+          <div class="r"><b class="${cls(h.ret)}">${signed(h.ret, 1)}</b><span>₹${fmt(h.close, 1)} <span class="${cls(h.day)}">${signed(h.day, 1)}</span></span></div></div>
+        <div class="det">
+          <div><span>Bought</span><span>${day(h.bought, { day: "numeric", month: "short" })}</span></div><div><span>Buy price</span><span>${isNum(h.buy_price) ? "₹" + fmt(h.buy_price, 1) : "—"}</span></div>
+          <div><span>Weight</span><span>${fmt(h.weight)}%</span></div><div><span>Value</span><span>${amt ? rupees(amt * h.weight / 100, false) : "—"}</span></div>
+          <div><span>vs 50 DMA</span><span class="${cls(h.vs_sma50)}">${signed(h.vs_sma50, 1)}</span></div><div><span>Score</span><span>${fmt(h.score, 0)}</span></div>
+          <div><span>RSI</span><span>${fmt(h.rsi, 0)}</span></div><div><span>Cap</span><span>${esc(h.bucket)}</span></div><div style="grid-column:1/-1"><span>Sector</span><span>${esc(h.industry)}</span></div>
+        </div></div>`).join("") : `<p class="empty">No holdings yet.</p>`}
+    </div>
+    ${D.series && D.series.length > 1 ? `<div class="card"><h2>Growth since start</h2>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Daily 5 ${signed(D.ret, 1)}</span><span><i style="background:var(--s2)"></i>Nifty 500 ${signed(D.bench_ret, 1)}</span></div>${chart(D.series)}</div>` : ""}
+    ${(D.trades || []).length ? `<div class="card"><h2>Closed trades <small>${D.trades.length}</small></h2><table>
+      ${D.trades.slice().reverse().slice(0, 30).map(t => `<tr><td><b>${esc(t.symbol)}</b><small>${day(t.buy, { day: "numeric", month: "short" })} → ${day(t.sell, { day: "numeric", month: "short" })} · ${t.days} days</small></td><td class="${cls(t.ret)}"><b>${signed(t.ret, 1)}</b></td></tr>`).join("")}
+    </table></div>` : ""}
+    <div class="card"><h2>Start over</h2>
+      <p class="note" style="margin-top:0">Clear the model portfolio and build a new one from a day's close.${(D.history || []).length ? ` Earlier runs: ${D.history.slice(-3).map(h => `from ${day(h.start, { day: "numeric", month: "short" })}`).join(", ")}.` : ""}</p>
+      <button class="wide ghost danger" id="ropen">Restart portfolio…</button></div>`;
+  wireHolds();
+  $("ropen").addEventListener("click", openRestart);
+}
+
+function chart(series) {
+  const W = 340, H = 150, pl = 34, pr = 6, pt = 8, pb = 20;
+  const a = series.map(r => r[1] - 100), b = series.map(r => r[2] - 100), all = a.concat(b, 0);
+  let lo = Math.min(...all), hi = Math.max(...all); const sp = Math.max(hi - lo, 1); lo -= sp * .1; hi += sp * .1;
+  const step = [0.5, 1, 2, 2.5, 5, 10, 20, 50].find(s => sp / s <= 4) || 100;
+  const X = i => pl + i / (series.length - 1) * (W - pl - pr), Y = v => pt + (hi - v) / (hi - lo) * (H - pt - pb);
+  const ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(+v.toFixed(2));
+  const line = (vals, c, w) => `<polyline fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" points="${vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ")}"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Daily 5 vs Nifty 500 since start">
+    ${ticks.map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? "var(--ink3)" : "var(--line)"}"/><text x="${pl - 5}" y="${Y(v) + 3.5}" text-anchor="end" font-size="10" fill="var(--ink2)">${v > 0 ? "+" : ""}${v}%</text>`).join("")}
+    <text x="${pl}" y="${H - 5}" font-size="10" fill="var(--ink2)">${day(series[0][0], { day: "numeric", month: "short" })}</text>
+    <text x="${W - pr}" y="${H - 5}" font-size="10" fill="var(--ink2)" text-anchor="end">${day(series[series.length - 1][0], { day: "numeric", month: "short" })}</text>
+    ${line(b, "var(--s2)", 1.6)}${line(a, "var(--s1)", 2.2)}
+    <circle cx="${X(a.length - 1)}" cy="${Y(a[a.length - 1])}" r="3.5" fill="var(--s1)" stroke="var(--card)" stroke-width="2"/></svg>`;
+}
+
+// ---------- data from GitHub ----------
+const auth = () => ({ Authorization: `Bearer ${store.get("daily5_token")}`, "X-GitHub-Api-Version": "2022-11-28" });
+const repo = () => store.get("daily5_repo") || DEFAULT_REPO;
+async function getFile(branch, file, src) {
+  const r = src ? await fetch(src + (src.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" })
+    : await fetch(`https://api.github.com/repos/${repo()}/contents/${file}?ref=${branch}`, { cache: "no-store", headers: { ...auth(), Accept: "application/vnd.github.raw+json" } });
+  if (r.status === 401) throw new Error("GitHub rejected the key (expired or mistyped). Open ⚙︎ to paste a new one.");
+  if (r.status === 404) throw new Error(`No data found yet (${file}). Check the repository in ⚙︎ and that the key can read it.`);
+  if (!r.ok) throw new Error(`GitHub error ${r.status}. Try again in a minute.`);
+  return r.json();
+}
+const offline = e => e.message.includes("Failed to fetch") || e.message.includes("Load failed") ? "Offline: showing the last saved data." : e.message;
+const hasKey = () => !!store.get("daily5_token");
+let errs = {};
+async function loadDaily() {
+  if (!hasKey() && !SRC) return false;
+  try { D = await getFile("app-data", "daily5.json", SRC); store.set("daily5_data", JSON.stringify(D)); delete errs.daily; setTimeout(autoFetch, 0); return true; }
+  catch (e) { errs.daily = offline(e); return false; }
+}
+async function loadDT() {
+  if (!hasKey() && !DSRC) return false;
+  try { T = await getFile("app-daytrade", "daytrade.json", DSRC); store.set("daytrade_data", JSON.stringify(T)); delete errs.dt; return true; }
+  catch (e) { errs.dt = offline(e); return false; }
+}
+async function refresh() {
+  const btn = $("reload"); btn.classList.add("spin");
+  await (view === "daily" ? loadDaily() : view === "daytrade" ? loadDT() : Promise.all([loadDaily(), loadDT()]));
+  btn.classList.remove("spin");
+  renderView();
+}
+const warnBox = k => errs[k] ? `<div class="warn">${esc(errs[k])}</div>` : "";
+const connectCard = what => `<div class="card"><div class="status">Connect to your data</div>
+  <p class="note">Add your GitHub key once and the app loads ${what}.</p><button class="wide" onclick="settings()">Set up</button></div>`;
+
+// ---------- start screen ----------
+function renderHome() {
+  $("title").textContent = "Trading";
+  const t = IST_NOW(), mo = marketOpen();
+  $("sub").innerHTML = `${new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" })} · <span class="live ${mo ? "on" : ""}"><i></i>${mo ? "Market open" : t.wk && t.mins < 9 * 60 + 15 ? "Opens 9:15 am" : "Market closed"}</span>`;
+  $("hero").innerHTML = "";
+  $("foot").textContent = "Personal research tool, not investment advice.";
+  if (!hasKey() && !SRC && !DSRC) { $("main").innerHTML = connectCard("your Daily 5 portfolio and Day Trade list"); return; }
+  const orders = D ? D.orders.buys.length + D.orders.sells.length : 0;
+  const dtl = T && T.today, dtToday = dtl && dtl.date === t.date, mp = T ? monthPaper() : null;
+  $("main").innerHTML = `
+    <a class="pick" href="#daily5"><span class="go">›</span><div class="k">Live portfolio · trades daily</div><div class="t">Daily 5</div>
+      ${D ? `<div class="big ${cls(D.ret)}">${signed(D.ret)} <span class="d" style="font-weight:500">since ${day(D.start, { day: "numeric", month: "short" })}</span></div>
+        <div class="d">Today <span class="${cls(D.day_ret)}">${signed(D.day_ret)}</span> · ${D.holdings.length} stocks · prices to ${day(D.as_of)}</div>
+        ${D.status === "pending" && orders ? `<span class="flag">${orders} order${orders > 1 ? "s" : ""} for the next open</span>` : D.status === "waiting" ? `<span class="flag">Waiting for the first signal</span>` : ""}`
+        : `<div class="d">${errs.daily ? esc(errs.daily) : "Loading…"}</div>`}</a>
+    <a class="pick" href="#daytrade"><span class="go">›</span><div class="k">Day trading · 10:15 breakouts</div><div class="t">Day Trade</div>
+      ${T ? `<div class="big">${dtToday && dtl.orders.length ? `${dtl.orders.length} orders${dtl.phase === "forming" ? " forming" : ""}` : phaseText()[0]}</div>
+        <div class="d">${dtToday && dtl.orders.length ? `${dtl.orders.filter(o => o.state === "triggered").length} triggered · list from ${dtl.generated_at || ""}` : dtl && dtl.orders && dtl.orders.length ? `Last list ${day(dtl.date)}` : "Tap to get today's list"}${mp ? ` · paper this month <span class="${cls(mp.pnl)}">${rupees(mp.pnl)}</span>` : ""}</div>`
+        : `<div class="d">${errs.dt ? esc(errs.dt) : "Loading…"}</div>`}</a>`;
+}
+
+// ---------- Day Trade (the Day Trade project's rules, run by the "Day Trade" GitHub workflow) ----------
+const DT_DEF = { capital: 500000, n: 5, risk_pct: 1, max_lev: 3, sizing: "risk" };
+const dtSettings = () => { try { return { ...DT_DEF, ...(T && T.settings), ...JSON.parse(store.get("dt_settings") || "{}") }; } catch (e) { return { ...DT_DEF }; } };
+const inr = v => isNum(v) ? "₹" + Math.round(v).toLocaleString("en-IN") : "—";
+const px = v => isNum(v) ? v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
+function phaseText() {
+  const t = IST_NOW(), m = t.mins;
+  if (!t.wk) return ["Market closed", ""];
+  if (m < 9 * 60 + 25) return ["Pre-market", "The list starts forming at about 9:25"];
+  if (m < 10 * 60 + 15) return ["List forming", "Provisional until 10:15: don't place these yet"];
+  if (m < 10 * 60 + 30) return ["Orders go in", "Place the stop-entry orders now"];
+  if (m < 15 * 60 + 5) return ["Walk away", "Stops and targets do the work"];
+  if (m < 15 * 60 + 30) return ["Close everything", "Square off anything open by 15:05"];
+  return ["Market closed", ""];
+}
+// quantity at your settings (the engine's own sizing): equal risk, capped at max exposure / stocks; or equal money
+function qtyFor(o, S) {
+  const per = Math.abs(o.trigger - o.stop_loss), capPer = S.capital * S.max_lev / S.n / o.trigger;
+  return Math.max(0, Math.floor(S.sizing === "money" ? capPer : Math.min(S.capital * S.risk_pct / 100 / per, capPer)));
+}
+function monthPaper() {
+  const ym = IST_NOW().date.slice(0, 7), d = (T.paper || []).filter(x => x.date.slice(0, 7) === ym);
+  return d.length ? { pnl: d.reduce((a, x) => a + x.pnl, 0), days: d.length } : null;
+}
+const statusPill = st => `<span class="pill ${st === "target hit" ? "u" : st === "stop-loss hit" ? "d" : ""}" style="${/not triggered|no data/.test(st) ? "color:var(--ink2)" : ""}">${esc(st)}</span>`;
+function evalRows(e) {
+  return e.rows.map(x => `<div class="order"><span class="tag ${x.side === "BUY" ? "buy" : "sell"}">${x.side === "BUY" ? "BUY" : "SELL"}</span>
+    <div class="nm"><b>${esc(x.symbol)}</b><span>${esc(x.status)}${x.filled_at ? ` · in at ${x.filled_at}` : ""}</span></div>
+    <div class="r"><b class="${cls(x.pnl)}">${x.fill == null ? "—" : rupees(x.pnl)}</b><span>${x.fill == null ? "" : `₹${fmt(x.fill, 1)} → ${fmt(x.exit, 1)}`}</span></div></div>`).join("");
+}
+let dtJob = null;
+function renderDT() {
+  $("title").textContent = "Day Trade";
+  $("foot").textContent = "The Day Trade project's rules: at 10:15 the 5 strongest first-hour volume surges among Nifty 500 stocks trading ≥ ₹100 Cr a day get a stop-entry at the first-hour high (long) or low (short), a stop at the other side (capped at 1 ATR), a 2R target, and everything is closed by 15:05 (Zerodha squares off F&O stocks at 15:12). Prices from Yahoo can lag the exchange: check them in your broker. Not investment advice.";
+  const [ph, phSub] = phaseText(), S = dtSettings();
+  const btn = `<button class="scanbtn" id="dtget" ${dtJob ? "disabled" : ""}>${dtJob ? "Working on GitHub…" : "⟳ Get today's list"}</button><div class="scanmsg" id="dtmsg">${dtJob ? esc(dtJob.msg) : ""}</div>`;
+  if (!T) {
+    $("sub").textContent = ph;
+    $("hero").innerHTML = hasKey() || DSRC ? btn : "";
+    $("main").innerHTML = warnBox("dt") + (hasKey() || DSRC ? `<div class="card"><div class="status">No list yet</div><p class="note">Tap “Get today's list”. The first run of the day takes 2–4 minutes on GitHub.</p></div>` : connectCard("the Day Trade list"));
+    wireDT(); return;
+  }
+  const L = T.today, isToday = L && L.date === IST_NOW().date, live = T.today_paper, mp = monthPaper();
+  $("sub").innerHTML = `<span class="live ${ph === "List forming" || ph === "Orders go in" || ph === "Walk away" ? "on" : ""}"><i></i>${ph}</span>${phSub ? " · " + phSub : ""} · updated ${ago(T.generated)}`;
+  $("hero").innerHTML = `<div class="chips">
+      <div class="chip"><div class="l">Paper today</div><div class="v ${hcls(live && live.pnl)}">${live ? rupees(live.pnl) : "—"}</div><div class="s">${live ? `${live.filled} filled · ${live.as_of}` : isToday ? "after 10:15" : "no list today"}</div></div>
+      <div class="chip"><div class="l">Paper this month</div><div class="v ${hcls(mp && mp.pnl)}">${mp ? rupees(mp.pnl) : "—"}</div><div class="s">${mp ? `${mp.days} day${mp.days > 1 ? "s" : ""}` : ""}</div></div>
+      <div class="chip"><div class="l">Capital</div><div class="v">${inr(S.capital).replace("₹", "₹")}</div><div class="s">${S.n} stocks · ${S.sizing === "risk" ? S.risk_pct + "% risk" : "equal money"} · ${S.max_lev}×</div></div>
+    </div>${btn}`;
+  const orders = (L && L.orders) || [], forming = L && L.phase === "forming";
+  const sum = k => orders.reduce((a, o) => a + k(o), 0);
+  const listCard = !L ? `<div class="card"><div class="status">No list yet today</div><p class="note">Tap “Get today's list” from about 9:25 (forming) or after 10:15 (final).</p></div>`
+    : !orders.length ? `<div class="card"><div class="status">${esc(L.message || "No stock passed the filters.")}</div></div>`
+    : `<div class="card"><h2>${forming ? "Forming list" : isToday ? "Today's orders" : "Last list"} <small>${day(L.date)}${L.as_of_bar ? " · bars to " + L.as_of_bar : ""}</small></h2>
+      ${forming ? `<div class="warn" style="margin:0 0 8px">Provisional: stocks, sides and levels can still change until 10:15. Don't place these yet.</div>` : ""}
+      ${(L.notes || []).filter(n => !/Provisional/.test(n)).map(n => `<p class="note" style="margin:0 0 6px">${esc(n)}</p>`).join("")}
+      ${orders.map(o => { const q = qtyFor(o, S), per = Math.abs(o.trigger - o.stop_loss);
+        return `<div class="hold open" style="border-top:1px solid var(--line)"><div class="row" style="cursor:default"><span class="tag ${o.side === "BUY" ? "buy" : "sell"}">${o.side === "BUY" ? "BUY" : "SELL"}</span>
+          <div class="nm"><b>${esc(o.symbol)} <span style="display:inline;font-weight:500;color:var(--ink2)">× ${q}</span></b><span>${o.side === "BUY" ? "Buy if it breaks above" : "Short if it breaks below"} ₹${px(o.trigger)} · now ₹${px(o.last)}</span></div>
+          <div class="r">${o.state === "triggered" ? `<span class="pill u">triggered ${esc(o.triggered_at || "")}</span>` : forming ? `<span class="pill">forming</span>` : `<span class="pill">waiting</span>`}</div></div>
+          <div class="det" style="padding-left:0">
+            <div><span>Trigger</span><span>₹${px(o.trigger)}</span></div><div><span>Stop-loss</span><span class="down">₹${px(o.stop_loss)}</span></div>
+            <div><span>Target</span><span class="up">₹${px(o.target)}</span></div><div><span>Stop distance</span><span>${fmt(100 * per / o.trigger, 1)}%</span></div>
+            <div><span>Amount</span><span>${inr(q * o.trigger)}</span></div><div><span>If stopped</span><span class="down">−${inr(q * per + 0.001 * q * o.trigger)}</span></div>
+            <div style="grid-column:1/-1;display:block"><button class="wide ghost" style="margin-top:4px;padding:8px" data-copy="${esc(`${o.symbol} ${o.side} ${q} @ ${px(o.trigger)} | SL ${px(o.stop_loss)} | TGT ${px(o.target)}`)}">Copy order</button></div>
+          </div></div>`; }).join("")}
+      <div class="chips" style="margin-top:12px">
+        <div class="chip" style="background:var(--bg)"><div class="l" style="color:var(--ink2)">If all fill</div><div class="v" style="font-size:15px">${inr(sum(o => qtyFor(o, S) * o.trigger))}</div></div>
+        <div class="chip" style="background:var(--bg)"><div class="l" style="color:var(--ink2)">Usually fill</div><div class="v" style="font-size:15px">~3 of ${orders.length}</div></div>
+        <div class="chip" style="background:var(--bg)"><div class="l" style="color:var(--ink2)">If all stopped</div><div class="v down" style="font-size:15px">−${inr(sum(o => { const q = qtyFor(o, S); return q * Math.abs(o.trigger - o.stop_loss) + 0.001 * q * o.trigger; }))}</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:${navigator.share ? "1fr 1fr" : "1fr"};gap:8px">
+        <button class="wide" id="copyall" style="margin-top:12px">Copy all orders</button>
+        ${navigator.share ? `<button class="wide ghost" id="shareall" style="margin-top:12px">Share… (WhatsApp)</button>` : ""}
+      </div>
+      ${forming ? "" : `<p class="note">Placing by hand (e.g. in Kite): order type <b>SL</b> (not Limit), product <b>MIS</b>, trigger price = Trigger, limit price about 0.3% beyond it. A plain limit order fills straight away and turns this into a different strategy. Once it fills, add the stop-loss and target. Close anything still open at 15:05. Quantities use your capital in ⚙︎.</p>`}
+    </div>`;
+  const liveCard = live ? `<div class="card"><h2>Paper trades today <small>as of ${esc(live.as_of)}</small></h2>${evalRows(live)}
+      <p class="note">The paper portfolio uses the list's own quantities (capital ${inr(live.capital)}), entering when the trigger trades and closing at 15:05. Placed them yourself? Enter what you actually did so it matches your account.</p>${fillsBtn(live)}</div>` : "";
+  const P = T.paper || [], tot = P.reduce((a, d) => a + d.pnl, 0), up = P.filter(d => d.pnl > 0).length, pc = P.reduce((a, d) => a + (d.pnl_pct || 0), 0), fills = P.reduce((a, d) => a + d.filled, 0);
+  const journal = `<div class="card"><h2>Journal <small>paper, or your own trades where entered · since ${day(T.paper_start, { day: "numeric", month: "short", year: "numeric" })}</small></h2>
+    ${P.length ? `<div class="chips" style="margin-bottom:6px">
+        <div class="chip" style="background:var(--bg)"><div class="l" style="color:var(--ink2)">Total</div><div class="v ${cls(tot)}" style="font-size:16px">${rupees(tot)}</div><div class="s" style="color:var(--ink2)">${signed(pc, 2)} of capital</div></div>
+        <div class="chip" style="background:var(--bg)"><div class="l" style="color:var(--ink2)">Up days</div><div class="v" style="font-size:16px">${up} / ${P.length}</div><div class="s" style="color:var(--ink2)">backtest 55%</div></div>
+        <div class="chip" style="background:var(--bg)"><div class="l" style="color:var(--ink2)">Filled</div><div class="v" style="font-size:16px">${(fills / P.length).toFixed(1)}/day</div><div class="s" style="color:var(--ink2)">backtest ~3</div></div></div>
+      ${P.map(d => `<div class="hold ${open.has("p" + d.date) ? "open" : ""}" data-s="p${esc(d.date)}"><div class="row"><div class="nm"><b>${day(d.date)}</b><span>${d.edited ? "your trades · " : ""}${d.filled} filled · ${d.targets} target · ${d.stops} stop</span></div>
+          <div class="r"><b class="${cls(d.pnl)}">${rupees(d.pnl)}</b><span>${signed(d.pnl_pct, 2)}</span></div></div>
+        <div class="dayrows" style="display:${open.has("p" + d.date) ? "block" : "none"};padding:0 0 8px">${evalRows(d)}${fillsBtn(d)}</div></div>`).join("")}`
+      : `<p class="note">No finished paper days yet. Each trading day is added after the close (the daily GitHub run), even if you didn't open the app.</p>`}
+    <button class="wide ghost danger" id="dtrestart" style="margin-top:12px">Restart paper journal…</button>
+    ${(T.history || []).filter(h => h.start).length ? `<p class="note">Earlier runs: ${T.history.filter(h => h.start).slice(-3).map(h => "from " + day(h.start, { day: "numeric", month: "short" })).join(", ")}</p>` : ""}</div>`;
+  const B = T.backtest, bt = B ? `<div class="card"><h2>Backtest <small>${esc(B.from.slice(0, 7))} – ${esc(B.to.slice(0, 7))}</small></h2>
+    <div class="chips">
+      <div class="chip" style="background:var(--bg)"><div class="l" style="color:var(--ink2)">Return / yr</div><div class="v up" style="font-size:16px">${signed(B.oos.cagr, 0)}</div><div class="s" style="color:var(--ink2)">out-of-sample</div></div>
+      <div class="chip" style="background:var(--bg)"><div class="l" style="color:var(--ink2)">Worst drop</div><div class="v down" style="font-size:16px">${signed(B.oos.max_dd, 1)}</div><div class="s" style="color:var(--ink2)">peak to trough</div></div>
+      <div class="chip" style="background:var(--bg)"><div class="l" style="color:var(--ink2)">Up days</div><div class="v" style="font-size:16px">${fmt(B.oos.up_days, 0)}%</div><div class="s" style="color:var(--ink2)">Sharpe ${fmt(B.oos.sharpe, 1)}</div></div></div>
+    ${dtEquity(B.equity, B.split)}
+    <p class="note">Out-of-sample = from ${day(B.split, { month: "short", year: "numeric" })}, rules never tuned on it (dashed line). Full period: ${signed(B.full.cagr, 0)} a year, worst drop ${signed(B.full.max_dd, 1)}. ${esc(B.assumptions)}. Backtests flatter live results.</p></div>` : "";
+  $("main").innerHTML = warnBox("dt") + listCard + liveCard + journal + bt;
+  document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; } catch (e) { b.textContent = b.dataset.copy; }
+    setTimeout(() => { b.textContent = "Copy order"; }, 1800);
+  }));
+  if (orders.length) {
+    const text = allOrdersText(L, orders, S, forming);
+    $("copyall").addEventListener("click", async () => {
+      const b = $("copyall");
+      try { await navigator.clipboard.writeText(text); b.textContent = "Copied: paste it in WhatsApp"; }
+      catch (e) { b.textContent = "Couldn't copy: use Share"; }
+      setTimeout(() => { b.textContent = "Copy all orders"; }, 2500);
+    });
+    if ($("shareall")) $("shareall").addEventListener("click", () => navigator.share({ text }).catch(() => {}));
+  }
+  document.querySelectorAll('.hold[data-s^="p"]').forEach(el => el.addEventListener("click", () => { const k = el.dataset.s; open.has(k) ? open.delete(k) : open.add(k);
+    const d = el.querySelector(".dayrows"); d.style.display = open.has(k) ? "block" : "none"; }));
+  document.querySelectorAll("[data-fills]").forEach(b => b.addEventListener("click", ev => { ev.stopPropagation(); openFills(b.dataset.fills); }));
+  wireDT();
+}
+// All of the day's orders as one message (WhatsApp shows *text* in bold)
+function allOrdersText(L, orders, S, forming) {
+  const n2 = v => isNum(v) ? v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
+  const lines = [`*Day Trade · ${day(L.date)}*${forming ? ` (PROVISIONAL, bars to ${L.as_of_bar}: don't place yet)` : " (final 10:15 list)"}`,
+    `Capital ₹${Math.round(S.capital).toLocaleString("en-IN")} · ${S.sizing === "risk" ? S.risk_pct + "% risk per trade" : "equal money"} · max ${S.max_lev}×`, ""];
+  const skip = [];
+  let k = 0;
+  orders.forEach(o => {
+    const q = qtyFor(o, S);
+    if (q < 1) { skip.push(o.symbol); return; }
+    lines.push(`${++k}. *${o.side === "BUY" ? "BUY" : "SELL (short)"} ${o.symbol}* × ${q}`,
+      `   Trigger ${n2(o.trigger)} · SL ${n2(o.stop_loss)} · Target ${n2(o.target)}${o.state === "triggered" ? ` · already triggered ${o.triggered_at || ""}` : ""}`);
+  });
+  if (skip.length) lines.push("", `Skip (0 shares at this capital): ${skip.join(", ")}`);
+  lines.push("", "SL entry orders, product MIS, limit about 0.3% beyond the trigger. Add SL and target once filled. Close everything by 15:05.");
+  return lines.join("\n");
+}
+function dtEquity(eq, split) {
+  if (!eq || eq.length < 2) return "";
+  const W = 340, H = 130, pl = 30, pr = 6, pt = 6, pb = 18, v = eq.map(r => Math.log(r[1]));
+  const lo = Math.min(...v), hi = Math.max(...v), X = i => pl + i / (eq.length - 1) * (W - pl - pr), Y = x => pt + (hi - x) / ((hi - lo) || 1) * (H - pt - pb);
+  const si = eq.findIndex(r => r[0] >= split), ticks = [1, 1.5, 2, 3, 4, 5, 6, 8].filter(t => Math.log(t) >= lo - .01 && Math.log(t) <= hi + .01);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth of ₹1 in the backtest" style="margin-top:8px">
+    ${ticks.map(t => `<line x1="${pl}" x2="${W - pr}" y1="${Y(Math.log(t))}" y2="${Y(Math.log(t))}" stroke="var(--line)"/><text x="${pl - 4}" y="${Y(Math.log(t)) + 3.5}" text-anchor="end" font-size="10" fill="var(--ink2)">₹${t}</text>`).join("")}
+    ${si > 0 ? `<line x1="${X(si)}" x2="${X(si)}" y1="${pt}" y2="${H - pb}" stroke="var(--ink3)" stroke-dasharray="3 3"/>` : ""}
+    <polyline fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round" points="${v.map((x, i) => `${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join(" ")}"/>
+    <text x="${pl}" y="${H - 4}" font-size="10" fill="var(--ink2)">${eq[0][0].slice(0, 7)}</text><text x="${W - pr}" y="${H - 4}" font-size="10" fill="var(--ink2)" text-anchor="end">${eq[eq.length - 1][0].slice(0, 7)}</text></svg>`;
+}
+function wireDT() {
+  const b = $("dtget"); if (b) b.addEventListener("click", () => runDT("scan"));
+  const r = $("dtrestart"); if (r) r.addEventListener("click", openDTRestart);
+}
+const dtMsg = t => { if (dtJob) dtJob.msg = t; const m = $("dtmsg"); if (m) m.textContent = t; };
+// starts the "Day Trade" GitHub workflow, then checks for its result every 12 seconds
+async function runDT(action, start, extra) {
+  if (dtJob) return false;
+  if (!hasKey() && !DSRC) { settings(); return false; }
+  dtJob = { t0: Date.now(), msg: "Starting on GitHub…" }; if (view === "daytrade") renderDT();
+  try {
+    if (!DSRC) {
+      const inputs = { action, settings: JSON.stringify(dtSettings()) };
+      if (start) inputs.start = start;
+      Object.assign(inputs, extra || {});
+      const r = await fetch(`https://api.github.com/repos/${repo()}/actions/workflows/daytrade.yml/dispatches`, { method: "POST",
+        headers: { ...auth(), Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main", inputs }) });
+      if (r.status === 401) throw new Error("GitHub rejected the key. Open ⚙︎ to paste a new one.");
+      if (r.status === 403 || r.status === 404) throw new Error("Your key can't start GitHub runs. On GitHub, edit the token and add Actions → Read and write for portfolio-lt.");
+      if (!r.ok) throw new Error(`GitHub error ${r.status}. Try again in a minute.`);
+    }
+    const before = T ? T.generated : "";
+    for (let i = 0; i < 40; i++) {
+      const s = Math.round((Date.now() - dtJob.t0) / 1000);
+      dtMsg(`${action === "restart" ? "Restarting the paper journal" : action === "fills" ? "Saving what you did and replaying the day" : "Scanning ~300 stocks"} on GitHub… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} (usually 2–4 minutes)`);
+      await new Promise(ok => setTimeout(ok, DSRC ? 1500 : 12000));
+      if (await loadDT() && T && T.generated !== before && new Date(T.generated) > dtJob.t0 - 60e3) { dtJob = null; if (view === "daytrade") renderDT(); return true; }
+      if (DSRC && i > 1) break;
+    }
+    throw new Error("It's taking longer than usual. Tap ↻ in a minute.");
+  } catch (e) { dtJob = null; if (view === "daytrade") renderDT(); dtMsg(offline(e)); return false; }
+}
+function openDTRestart() {
+  const t = IST_NOW(), d = new Date(t.date + "T00:00:00");
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  $("dtstart").value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  $("dtok").checked = false; $("dtgo").disabled = true; $("dtrmsg").className = "msg"; $("dtrmsg").textContent = "";
+  $("dtdlg").showModal();
+}
+$("dtok").addEventListener("change", () => { $("dtgo").disabled = !$("dtok").checked || !$("dtstart").value; });
+$("dtstart").addEventListener("change", () => { $("dtgo").disabled = !$("dtok").checked || !$("dtstart").value; });
+$("dtcancel").addEventListener("click", () => $("dtdlg").close());
+$("dtgo").addEventListener("click", async () => {
+  $("dtgo").disabled = true; $("dtrmsg").className = "msg"; $("dtrmsg").textContent = "Restarting on GitHub… usually 2–4 minutes. You can close this.";
+  const ok = await runDT("restart", $("dtstart").value);
+  if (ok) $("dtdlg").close(); else { $("dtrmsg").className = "msg err"; $("dtrmsg").textContent = ($("dtmsg") || {}).textContent || "Couldn't restart."; $("dtgo").disabled = false; }
+});
+
+// ---------- what you actually did on a day (the Day Trade project's "Enter what you actually did") ----------
+// Saved on GitHub (state.json "fills"); the day is then replayed with them: unticked stocks count as not placed, your
+// quantity replaces the list's, real entry + exit prices replace the replay, and with only a time the day is replayed
+// from that time (a stock already through its trigger by then counts as not filled).
+const fillsDay = date => [...(T.paper || []), ...(T.today_paper ? [T.today_paper] : [])].find(d => d.date === date);
+const fillsBtn = d => d && d.rows && d.rows.length ? `<button class="wide ghost" style="margin-top:8px;padding:8px" data-fills="${esc(d.date)}">${d.edited ? "Edit what you actually did" : "Enter what you actually did"}</button>` : "";
+function openFills(date) {
+  const d = fillsDay(date); if (!d) return;
+  $("fday").textContent = day(d.date, { weekday: "long", day: "numeric", month: "short" });
+  $("fat").value = d.placed_at || "10:15"; $("fcap").value = d.capital || "";
+  $("frows").innerHTML = d.rows.map(x => `<div class="frow" data-s="${esc(x.symbol)}">
+      <label class="fchk"><input type="checkbox" name="placed" ${x.placed !== false ? "checked" : ""}> <b>${esc(x.symbol)}</b> <span class="tag ${x.side === "BUY" ? "buy" : "sell"}">${x.side === "BUY" ? "BUY" : "SELL"}</span></label>
+      <div class="fin"><label>Qty<input name="qty" inputmode="numeric" value="${x.qty ?? ""}"></label><label>Entry ₹<input name="entry" inputmode="decimal" value="${x.entry_in ?? ""}" placeholder="${x.fill != null && x.source !== "actual" ? fmt(x.fill, 2) : ""}"></label><label>Exit ₹<input name="exit" inputmode="decimal" value="${x.exit_in ?? ""}" placeholder="${x.exit != null && x.source !== "actual" ? fmt(x.exit, 2) : ""}"></label></div></div>`).join("");
+  $("fmsg").className = "msg"; $("fmsg").textContent = ""; $("fgo").disabled = false; $("fdlg").dataset.date = d.date;
+  $("fdlg").showModal();
+}
+$("fcancel").addEventListener("click", () => $("fdlg").close());
+$("fgo").addEventListener("click", async () => {
+  const at = $("fat").value;
+  if (at && !/^\d\d:\d\d$/.test(at)) { $("fmsg").className = "msg err"; $("fmsg").textContent = "Enter the time as HH:MM."; return; }
+  const rows = {};
+  document.querySelectorAll("#frows .frow").forEach(r => { const g = n => r.querySelector(`[name=${n}]`);
+    rows[r.dataset.s] = { placed: g("placed").checked, qty: g("qty").value.trim(), entry: g("entry").value.trim().replace(/,/g, ""), exit: g("exit").value.trim().replace(/,/g, "") }; });
+  const fills = JSON.stringify({ date: $("fdlg").dataset.date, placed_at: at || null, capital: $("fcap").value.trim() || null, rows });
+  $("fgo").disabled = true; $("fmsg").className = "msg"; $("fmsg").textContent = "Saving on GitHub and replaying the day… usually 2–4 minutes. You can close this.";
+  const ok = await runDT("fills", null, { fills });
+  if (ok) $("fdlg").close(); else { $("fmsg").className = "msg err"; $("fmsg").textContent = ($("dtmsg") || {}).textContent || "Couldn't save."; $("fgo").disabled = false; }
+});
+
+// ---------- restart Daily 5 (the Restart Daily 5 GitHub workflow) ----------
+let restarting = null;
+function openRestart() {
+  const t = IST_NOW(), d = new Date(t.date + "T00:00:00");
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);   // today, or Monday at a weekend
+  const pad = n => String(n).padStart(2, "0");
+  $("rstart").value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  $("rok").checked = false; $("rgo").disabled = true; $("rmsg").className = "msg"; $("rmsg").textContent = restarting ? restarting.msg : "";
+  $("rdlg").showModal();
+}
+const rmsg = (t, err) => { if (restarting) restarting.msg = t; $("rmsg").className = "msg" + (err ? " err" : ""); $("rmsg").textContent = t; };
+$("rok").addEventListener("change", () => { $("rgo").disabled = !$("rok").checked || !$("rstart").value || !!restarting; });
+$("rstart").addEventListener("change", () => { $("rgo").disabled = !$("rok").checked || !$("rstart").value || !!restarting; });
+$("rcancel").addEventListener("click", () => $("rdlg").close());
+$("rgo").addEventListener("click", async () => {
+  const start = $("rstart").value;
+  if (!start || restarting) return;
+  if (!hasKey()) { rmsg("Add your GitHub key in ⚙︎ first.", true); return; }
+  restarting = { t0: Date.now(), msg: "" }; $("rgo").disabled = true;
+  rmsg("Asking GitHub to restart the portfolio…");
+  try {
+    const r = await fetch(`https://api.github.com/repos/${repo()}/actions/workflows/restart.yml/dispatches`, { method: "POST",
+      headers: { ...auth(), Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main", inputs: { start } }) });
+    if (r.status === 401) throw new Error("GitHub rejected the key. Open ⚙︎ to paste a new one.");
+    if (r.status === 403 || r.status === 404) throw new Error("Your key can't start the restart. On GitHub, edit the token and add Actions → Read and write for portfolio-lt.");
+    if (r.status === 422) throw new Error("GitHub didn't accept that date.");
+    if (!r.ok) throw new Error(`GitHub error ${r.status}. Try again in a minute.`);
+    for (let i = 0; i < 45; i++) {
+      const s = Math.round((Date.now() - restarting.t0) / 1000);
+      rmsg(`Restarting on GitHub… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} (usually 2–3 minutes). You can close this; the page updates when it's done.`);
+      await new Promise(ok => setTimeout(ok, 12000));
+      if (await loadDaily() && D && D.start === start && D.published && new Date(D.published) > restarting.t0 - 60e3) {
+        restarting = null; open.clear(); if (view === "daily") renderDaily(); else renderView();
+        rmsg(`Done: Daily 5 now starts from the ${day(start)} close.`);
+        setTimeout(() => { if ($("rdlg").open) $("rdlg").close(); }, 1500);
+        return;
+      }
+    }
+    throw new Error("The restart is taking longer than usual. Check again in a few minutes (↻).");
+  } catch (e) { restarting = null; rmsg(offline(e), true); $("rgo").disabled = !$("rok").checked; }
+});
+
+// ---------- Daily 5: fetch the day's close from the phone ----------
+// GitHub starts the scheduled Daily 5 runs hours late, so when the app opens after the close without that day's
+// prices it starts the same workflow itself (once per day on this device; the ↻-style button repeats it). The run
+// takes 3-5 minutes and also sends the day's email; a scheduled run later that night then sees it was sent and stops.
+let fetchJob = null, fetchMsg = "";
+function expectedDay() {
+  const t = IST_NOW(), d = new Date(t.date + "T12:00:00");
+  if (!(t.wk && t.mins >= 16 * 60 + 15)) d.setDate(d.getDate() - 1);
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function autoFetch() {
+  const want = expectedDay();
+  if (fetchJob || !hasKey() || SRC || !D || D.as_of >= want || store.get("daily5_fetched") === want) return;
+  fetchClose();
+}
+async function fetchClose() {
+  if (fetchJob) return;
+  const want = expectedDay();
+  store.set("daily5_fetched", want);
+  fetchJob = { t0: Date.now(), msg: "Asking GitHub for the close…" }; fetchMsg = "";
+  const show = t => { if (fetchJob) fetchJob.msg = t; if (view === "daily") renderDaily(); };
+  show(fetchJob.msg);
+  try {
+    const r = await fetch(`https://api.github.com/repos/${repo()}/actions/workflows/daily5.yml/dispatches`, { method: "POST",
+      headers: { ...auth(), Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main", inputs: { force: "no" } }) });
+    if (r.status === 401) throw new Error("GitHub rejected the key. Open ⚙︎ to paste a new one.");
+    if (r.status === 403 || r.status === 404) throw new Error("Your key can't start GitHub runs. On GitHub, edit the token and add Actions → Read and write for portfolio-lt.");
+    if (!r.ok) throw new Error(`GitHub error ${r.status}. Try again in a minute.`);
+    for (let i = 0; i < 50; i++) {
+      const s = Math.round((Date.now() - fetchJob.t0) / 1000);
+      show(`Getting the ${day(want)} close on GitHub… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} (usually 3–5 minutes). The email comes with it.`);
+      await new Promise(ok => setTimeout(ok, 15000));
+      if (await loadDaily() && D && D.published && new Date(D.published) > fetchJob.t0 - 60e3) {
+        fetchJob = null;
+        fetchMsg = D.as_of >= want ? "" : `GitHub found no close for ${day(want)} (an NSE holiday, or prices not out yet). It keeps trying tonight.`;
+        if (view === "daily") renderDaily(); else renderView();
+        return;
+      }
+    }
+    throw new Error("GitHub is taking longer than usual (it may be waiting for the close). Check again later.");
+  } catch (e) { fetchJob = null; fetchMsg = offline(e); if (view === "daily") renderDaily(); }
+}
+
+// ---------- shared ----------
+function wireHolds() { document.querySelectorAll(".hold").forEach(el => el.addEventListener("click", () => { const s = el.dataset.s; open.has(s) ? open.delete(s) : open.add(s); el.classList.toggle("open"); })); }
+function renderView() {
+  $("back").hidden = view === "home";
+  if (view === "daily") { renderDaily(); if (errs.daily) $("main").insertAdjacentHTML("afterbegin", warnBox("daily")); }
+  else if (view === "daytrade") renderDT();
+  else renderHome();
+}
+const VIEWS = { "#daily5": "daily", "#daytrade": "daytrade" };
+function route() { view = VIEWS[location.hash] || "home"; open.clear(); window.scrollTo(0, 0); renderView(); if (view !== "home") refresh(); }
+window.addEventListener("hashchange", route);
+$("back").addEventListener("click", () => { location.hash = ""; });
+
+function settings() {
+  $("repo").value = repo();
+  $("token").value = store.get("daily5_token");
+  $("amt").value = store.get("daily5_amount");
+  const S = dtSettings();
+  $("dtcap").value = S.capital; $("dtn").value = String(S.n); $("dtsz").value = S.sizing; $("dtrisk").value = String(S.risk_pct); $("dtlev").value = String(S.max_lev);
+  $("dmsg").textContent = ""; $("dlg").showModal();
+}
+$("gear").addEventListener("click", settings);
+$("close").addEventListener("click", () => $("dlg").close());
+$("save").addEventListener("click", async () => {
+  store.set("daily5_repo", $("repo").value.trim() || DEFAULT_REPO);
+  store.set("daily5_token", $("token").value.trim());
+  store.set("daily5_amount", String(Math.max(0, +$("amt").value || 0) || ""));
+  store.set("dt_settings", JSON.stringify({ capital: Math.max(10000, +$("dtcap").value || 500000), n: +$("dtn").value, sizing: $("dtsz").value,
+    risk_pct: +$("dtrisk").value, max_lev: +$("dtlev").value }));
+  $("dmsg").className = "msg"; $("dmsg").textContent = "Loading…";
+  const [ok] = await Promise.all([loadDaily(), loadDT()]);
+  renderView();
+  if (ok) $("dlg").close();
+  else { $("dmsg").className = "msg err"; $("dmsg").textContent = errs.daily || "Couldn't load."; }
+});
+$("reload").addEventListener("click", refresh);
+// iOS keeps home-screen apps suspended in the background: refresh when the app comes back
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
+// the app always opens on the start screen
+if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+renderView();
+refresh();
+</script>
+</body>
+</html>
